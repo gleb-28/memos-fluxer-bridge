@@ -142,7 +142,6 @@ func handleWebhook(w http.ResponseWriter, r *http.Request) {
 		normalizedEvent := memosPayload.ActivityType
 		normalizedEvent = strings.TrimPrefix(normalizedEvent, "memos.memo.")
 		normalizedEvent = strings.TrimPrefix(normalizedEvent, "memo.")
-		normalizedEvent = strings.ReplaceAll(normalizedEvent, ".", " ")
 
 		if !contains(strings.Split(allowedEvents, ","), normalizedEvent) {
 			logDebug("Ignoring event type: %s", normalizedEvent)
