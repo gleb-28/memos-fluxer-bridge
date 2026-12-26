@@ -4,36 +4,32 @@ A lightweight, zero-dependency Go webhook proxy that forwards [Memos](https://gi
 
 Designed to be deployed via Docker with minimal resource footprint.
 
+Fully compatible with **Memos v26.11.3+**
+
 ## ✨ Features
 
-- **Zero Dependencies:** Built entirely with the Go standard library.
+- **Zero Dependencies:** Built entirely with the Go standard library. No external modules required.
+- **Smart Filtering:** Filter by event type, creator username, and memo visibility (Private/Protected/Public).
 - **Secure:** Supports Memos' Standard Webhooks HMAC-SHA256 signature verification.
-- **Lightweight:** Compiles to a tiny static binary.
-- **Docker Ready:** Includes multi-stage Dockerfile and healthchecks.
+- **Intelligent Linking:** Automatically generates clean, clickable links to memos (and parent memos for comments) using Memos' modern ULID format.
+- **Customizable Output:** Choose between full memo content or short snippets.
+- **Docker Ready:** Includes a multi-stage Dockerfile and built-in healthchecks.
+- **Debug Logging:** Built-in `DEBUG`, `INFO`, and `ERROR` log levels for easy troubleshooting.
 
 ## ⚙️ Configuration
 
-Create a `.env` file in the root directory (copy from `.env.example`):
-
-```env
-# The full Fluxer webhook URL
-FLUXER_WEBHOOK_URL=https://fluxer.yourdomain.com/api/v1/webhooks/YOUR_ID/YOUR_TOKEN
-
-# Memos Webhook Signing Secret (Optional but recommended)
-MEMOS_SECRET=whsec_YourBase64Secret
-
-# Internal port the Go app listens on INSIDE the container
-PORT=8080
-
-# External port exposed on your Host/VPS
-HOST_PORT=8080
-```
+Create a `.env` file in the root directory (copy from `.env.example`) and set up `FLUXER_WEBHOOK_URL`. All other settings are optional.
 
 ## 🐳 Docker Deployment
 
 Start it up:
 ```bash
-make docker-up
+docker compose up -d --build
+```
+
+View logs
+```bash
+docker compose logs
 ```
 
 ## 🔗 Integration Setup
@@ -47,8 +43,16 @@ make docker-up
 1. Go to **Settings** → **Webhooks**.
 2. Click **Create Webhook**.
 3. Set the URL to point to this bridge: `http://your-bridge-ip:8080/` (or `http://memos-bridge:8080/` if using Docker networking).
-4. Select the events you want to trigger (e.g., `Memo created`).
-5. Save. Copy the generated **Signing Secret** and paste it into `MEMOS_SECRET` in your `.env`.
+6. Save. Copy the generated **Signing Secret** and paste it into `MEMOS_SECRET` in your `.env`. After that recreate docker container:
+```bash
+docker compose up -d
+```
+
+## 🛠️ Troubleshooting
+
+- **Link not showing up?** Ensure MEMOS_BASE_URL is set in your .env without a trailing slash (e.g., https://memos.yourdomain.com, not https://memos.yourdomain.com/).
+    **Webhook rejected?** Set LOG_LEVEL=DEBUG in your .env and run docker compose logs. It will print the raw JSON payload and tell you exactly which filter (event, creator, or visibility) is blocking the request.
+    **Signature mismatch?** Ensure you copied the entire whsec_... string from Memos into MEMOS_SECRET.
 
 ## 📜 License
 
