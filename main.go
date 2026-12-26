@@ -17,9 +17,9 @@ import (
 
 // Log levels
 const (
-	LOG_DEBUG = iota
-	LOG_INFO
-	LOG_ERROR
+	LogLevelDebug = iota
+	LogLevelInfo
+	LogLevelError
 )
 
 // Environment variables
@@ -56,22 +56,22 @@ func main() {
 func parseLogLevel(level string) int {
 	switch strings.ToUpper(level) {
 	case "DEBUG":
-		return LOG_DEBUG
+		return LogLevelDebug
 	case "ERROR":
-		return LOG_ERROR
+		return LogLevelError
 	default:
-		return LOG_INFO
+		return LogLevelInfo
 	}
 }
 
 func logDebug(format string, v ...interface{}) {
-	if logLevel <= LOG_DEBUG {
+	if logLevel <= LogLevelDebug {
 		log.Printf("[DEBUG] "+format, v...)
 	}
 }
 
 func logInfo(format string, v ...interface{}) {
-	if logLevel <= LOG_INFO {
+	if logLevel <= LogLevelInfo {
 		log.Printf("[INFO] "+format, v...)
 	}
 }
@@ -120,7 +120,6 @@ func handleWebhook(w http.ResponseWriter, r *http.Request) {
 			Content    string `json:"content"`
 			Snippet    string `json:"snippet"`
 			Visibility int    `json:"visibility"`
-
 			RelationList []struct {
 				MemoId int    `json:"memoId"`
 				Memo   string `json:"memo"`
@@ -138,11 +137,12 @@ func handleWebhook(w http.ResponseWriter, r *http.Request) {
 	logDebug("Parsed - ID: %d, Name: %s, Creator: %s, Type: %s",
 		memosPayload.Memo.ID, memosPayload.Memo.Name, memosPayload.Creator, memosPayload.ActivityType)
 
-	// 1. Filter by Event Type (normalize by stripping prefixes)
+	// Filter by Event Type (normalize by stripping prefixes and dots)
 	if allowedEvents != "" {
 		normalizedEvent := memosPayload.ActivityType
 		normalizedEvent = strings.TrimPrefix(normalizedEvent, "memos.memo.")
 		normalizedEvent = strings.TrimPrefix(normalizedEvent, "memo.")
+		normalizedEvent = strings.ReplaceAll(normalizedEvent, ".", " ")
 
 		if !contains(strings.Split(allowedEvents, ","), normalizedEvent) {
 			logDebug("Ignoring event type: %s", normalizedEvent)
@@ -152,7 +152,7 @@ func handleWebhook(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// 2. Filter by Creator (normalize by stripping "users/")
+	// Filter by Creator (normalize by stripping "users/")
 	if allowedCreators != "" {
 		normalizedCreator := strings.TrimPrefix(memosPayload.Creator, "users/")
 		if !contains(strings.Split(allowedCreators, ","), normalizedCreator) {
@@ -173,23 +173,24 @@ func handleWebhook(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Clean up username
+	// Clean up username for display
 	displayName := strings.TrimPrefix(memosPayload.Creator, "users/")
 	if displayName == "" {
 		displayName = "Unknown"
 	}
 
-	// Human-Readable Event Name (e.g., "memos.memo.deleted" -> "deleted")
+	// Human-Readable Event Name
 	eventType := memosPayload.ActivityType
 	eventType = strings.TrimPrefix(eventType, "memos.memo.")
 	eventType = strings.TrimPrefix(eventType, "memo.")
-
+	eventType = strings.ReplaceAll(eventType, ".", " ")
+	
 	// Capitalize the first letter
 	if len(eventType) > 0 {
 		eventType = strings.ToUpper(eventType[:1]) + eventType[1:]
 	}
 
-	if eventType == "Comment.created" {
+	if eventType == "Comment created" {
 		eventType = "New Comment"
 	}
 
@@ -230,7 +231,7 @@ func handleWebhook(w http.ResponseWriter, r *http.Request) {
 
 	logDebug("Link debug - targetMemoSlug: %s, memosBaseURL: %s", targetMemoSlug, memosBaseURL)
 
-	// Generate the link if we have a base URL and an targetMemoSlug
+	// Generate the link if we have a base URL and a targetMemoSlug
 	link := ""
 	if eventType != "Deleted" && memosBaseURL != "" && targetMemoSlug != "" {
 		linkText := "View Memo"
@@ -257,7 +258,6 @@ func handleWebhook(w http.ResponseWriter, r *http.Request) {
 	resp, err := http.Post(fluxerURL, "application/json", bytes.NewBuffer(fluxerJSON))
 	if err != nil {
 		logError("Failed to send to Fluxer: %v", err)
-
 		http.Error(w, "Fluxer error", http.StatusBadGateway)
 		return
 	}
@@ -265,17 +265,15 @@ func handleWebhook(w http.ResponseWriter, r *http.Request) {
 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		logInfo("Sent [%s] from %s to Fluxer", memosPayload.ActivityType, displayName)
-
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte(`{"code":0}`))
 	} else {
 		logError("Fluxer returned status %d", resp.StatusCode)
-
 		http.Error(w, "Fluxer rejected payload", http.StatusBadGateway)
 	}
 }
 
-// VerifySignature checks the Standard Webhooks HMAC-SHA256 signature from Memos
+// verifySignature checks the Standard Webhooks HMAC-SHA256 signature from Memos
 func verifySignature(r *http.Request, body []byte) error {
 	msgID := r.Header.Get("webhook-id")
 	msgTimestamp := r.Header.Get("webhook-timestamp")
@@ -340,17 +338,6 @@ func containsInt(slice []string, item int) bool {
 		}
 	}
 	return false
-}
-
-// extractID gets the integer ID from either an int or a "memos/123" string
-func extractID(name string, id int) int {
-	if id > 0 {
-		return id
-	}
-	if strings.HasPrefix(name, "memos/") {
-		fmt.Sscanf(name, "memos/%d", &id)
-	}
-	return id
 }
 
 func getEnv(key, fallback string) string {
