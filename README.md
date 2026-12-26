@@ -16,21 +16,15 @@ Fully compatible with **Memos v26.11.3+**
 - **Docker Ready:** Includes a multi-stage Dockerfile and built-in healthchecks.
 - **Debug Logging:** Built-in `DEBUG`, `INFO`, and `ERROR` log levels for easy troubleshooting.
 
+##  Installing
+
+```bash
+git clone https://github.com/gleb-28/memos-fluxer-bridge.git
+```
+
 ## ⚙️ Configuration
 
 Create a `.env` file in the root directory (copy from `.env.example`) and set up `FLUXER_WEBHOOK_URL`. All other settings are optional.
-
-## 🐳 Docker Deployment
-
-Start it up:
-```bash
-docker compose up -d --build
-```
-
-View logs
-```bash
-docker compose logs
-```
 
 ## 🔗 Integration Setup
 
@@ -43,9 +37,18 @@ docker compose logs
 1. Go to **Settings** → **Webhooks**.
 2. Click **Create Webhook**.
 3. Set the URL to point to this bridge: `http://your-bridge-ip:8080/` (or `http://memos-bridge:8080/` if using Docker networking).
-6. Save. Copy the generated **Signing Secret** and paste it into `MEMOS_SECRET` in your `.env`. After that recreate docker container:
+4. Save. Copy the generated **Signing Secret** and paste it into `MEMOS_SECRET` in your `.env`. 
+
+## 🐳 Docker Deployment
+
+Start it up:
 ```bash
-docker compose up -d
+docker compose up -d --build
+```
+
+View logs
+```bash
+docker compose logs
 ```
 
 ## 🛠️ Troubleshooting
