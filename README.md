@@ -54,9 +54,9 @@ docker compose logs
 ## 🛠️ Troubleshooting
 
 - **Link not showing up?** Ensure MEMOS_BASE_URL is set in your .env without a trailing slash (e.g., https://memos.yourdomain.com, not https://memos.yourdomain.com/).
-    **Webhook rejected?** Set LOG_LEVEL=DEBUG in your .env and run docker compose logs. It will print the raw JSON payload and tell you exactly which filter (event, creator, or visibility) is blocking the request.
-    **Signature mismatch?** Ensure you copied the entire whsec_... string from Memos into MEMOS_SECRET.
-
+- **Webhook rejected?** Set LOG_LEVEL=DEBUG in your .env and run docker compose logs. It will print the raw JSON payload and tell you exactly which filter (event, creator, or visibility) is blocking the request.
+- **Signature mismatch?** Ensure you copied the entire whsec_... string from Memos into MEMOS_SECRET.
+    
 ## 📜 License
 
 MIT
